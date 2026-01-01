@@ -6,3 +6,7 @@ codecov
 coverage
 flask
 numpy
+# Optional dependencies for GenAI features
+# openai>=1.0.0  # Uncomment for OpenAI support
+# replicate>=0.15.0  # Uncomment for Replicate support
+# requests>=2.31.0  # For downloading images from APIs

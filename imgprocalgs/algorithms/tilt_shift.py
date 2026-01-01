@@ -2,26 +2,21 @@ import argparse
 import os
 import itertools
 from math import sqrt, pi, exp
-from typing import List
+from typing import List, Optional
 
-from imgprocalgs.algorithms.utilities import create_empty_image
-
-from imgprocalgs.algorithms.utilities import Image
+from imgprocalgs.algorithms.base import BaseImageAlgorithm
 
 
-class TiltShift:
+class TiltShift(BaseImageAlgorithm):
     """ Tilt-shift technique """
     def __init__(self,
                  image_path: str,
                  destination_path: str,
                  min_blur: float,
                  max_blur: float,
-                 sharpen_area_size: List=None):
-
-        self.image_path = image_path
-        self.destination_path = destination_path
-        self.input_image = Image(self.image_path)
-        self.pixels = self.input_image.pixels
+                 sharpen_area_size: Optional[List] = None):
+        
+        super().__init__(image_path, destination_path)
 
         if not sharpen_area_size:
             sharpen_area_size = [0, 0]
@@ -60,12 +55,11 @@ class TiltShift:
         return value >= self.min_factor
 
     def process(self):
-        width, height = self.input_image.get_size()
-        output = create_empty_image(width, height)
+        output = self.get_new_image()
         output_pixels = output.load()
 
-        for x in range(width):
-            for y in range(height):
+        for x in range(self.width):
+            for y in range(self.height):
 
                 if self.sharpen_min_h < y < self.sharpen_max_h:
                     output_pixels[x, y] = self.pixels[x, y]
@@ -73,25 +67,25 @@ class TiltShift:
 
                 blur = self._make_blur(self.sharpen_center - y, self.sharpen_size)
                 self.generate_filter_elements(blur, 7)
-                red = self.process_horizontal(0, x, y, width - 1)
-                green = self.process_horizontal(1, x, y, width - 1)
-                blue = self.process_horizontal(2, x, y, width - 1)
+                red = self.process_horizontal(0, x, y, self.width - 1)
+                green = self.process_horizontal(1, x, y, self.width - 1)
+                blue = self.process_horizontal(2, x, y, self.width - 1)
                 output_pixels[x, y] = (red, green, blue)
 
-        for x in range(width):
-            for y in range(height):
+        for x in range(self.width):
+            for y in range(self.height):
                 if self.sharpen_min_h < y < self.sharpen_max_h:
                     output_pixels[x, y] = self.pixels[x, y]
                     continue
 
                 blur = self._make_blur(self.sharpen_center - y, self.sharpen_size)
                 self.generate_filter_elements(blur, 7)
-                red = self.process_vertical(0, x, y, height - 1)
-                green = self.process_vertical(1, x, y, height - 1)
-                blue = self.process_vertical(2, x, y, height - 1)
+                red = self.process_vertical(0, x, y, self.height - 1)
+                green = self.process_vertical(1, x, y, self.height - 1)
+                blue = self.process_vertical(2, x, y, self.height - 1)
                 output_pixels[x, y] = (red, green, blue)
 
-        output.save(os.path.join(self.destination_path, 'output_tilt_shift.jpg'))
+        self.save_image(output, 'output_tilt_shift.jpg')
 
     def process_horizontal(self, index, x, y, max_value):
         num = self.filter_elements[0] * self.pixels[x, y][index]
